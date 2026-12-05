@@ -21,7 +21,8 @@
  *     Attributes boxes hidden there (sizes, price and stock are edited in the
  *     "Sizes, Price & Stock" widget instead).
  *     Products list: "Categories" column instead of "Collection".
- *     Main menu: "Customization requests" right below Products.
+ *     Main menu: "Overview" (analytics) first; "Customization requests" and
+ *     "Testimonials" right below Products.
  *  5. No "(Optional)" text next to field labels anywhere in the admin. The
  *     fields stay optional; only the label text is hidden.
  *
@@ -440,20 +441,37 @@ function patchProductListFields(code) {
     .replace(LIST_QUERY, `$1,\n      fields: ${LIST_FIELDS}$2`);
 }
 
-// Main menu: "Customization requests" as its own item right below Products
+// Main menu: "Overview" first; "Customization requests" and "Testimonials" right below Products
 // (page: src/admin/routes/customization-requests/page.tsx)
 const SIDEBAR_MARKER = "var useCoreRoutes = ";
 const SIDEBAR_AFTER_PRODUCTS = /(\n(\s*)\.\.\.canReadInventory \? \[)/;
 const SIDEBAR_JSX = /(jsx\d*)\(Tag, \{\}\)/;
+// "Overview" (store analytics, src/admin/routes/overview) goes first, above Orders
+const SIDEBAR_FIRST = /(var useCoreRoutes = [\s\S]*?return \[)\n(\s*)(?=\.\.\.canReadOrders \? \[)/;
 
 function patchSidebar(code) {
   const jsxFn = code.match(SIDEBAR_JSX);
-  if (!jsxFn || !SIDEBAR_AFTER_PRODUCTS.test(code) || !/\bSquareTwoStack\b/.test(code)) return null;
-  return code.replace(
-    SIDEBAR_AFTER_PRODUCTS,
-    (_m, all, indent) =>
-      `\n${indent}{\n${indent}  icon: ${jsxFn[1]}(SquareTwoStack, {}),\n${indent}  label: "Customization requests",\n${indent}  to: "/customization-requests"\n${indent}},${all}`
-  );
+  if (
+    !jsxFn ||
+    !SIDEBAR_AFTER_PRODUCTS.test(code) ||
+    !SIDEBAR_FIRST.test(code) ||
+    !/\bSquareTwoStack\b/.test(code) ||
+    !/\bBookOpen\b/.test(code) ||
+    !/\bSquaresPlus\b/.test(code)
+  ) {
+    return null;
+  }
+  const item = (indent, icon, label, to) =>
+    `\n${indent}{\n${indent}  icon: ${jsxFn[1]}(${icon}, {}),\n${indent}  label: "${label}",\n${indent}  to: "${to}"\n${indent}},`;
+  return code
+    .replace(SIDEBAR_FIRST, (_m, start, indent) => start + item(indent, "SquaresPlus", "Overview", "/overview") + `\n${indent}`)
+    .replace(
+      SIDEBAR_AFTER_PRODUCTS,
+      (_m, all, indent) =>
+        item(indent, "SquareTwoStack", "Customization requests", "/customization-requests") +
+        item(indent, "BookOpen", "Testimonials", "/testimonials") +
+        all
+    );
 }
 
 function patchEditForm(code) {

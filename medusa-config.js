@@ -63,6 +63,12 @@ module.exports = defineConfig({
       resolve: require("path").join(__dirname, "src", "modules", "customization"),
     },
     {
+      // Website testimonials (src/modules/testimonial). Same rules as above:
+      // explicit key and an absolute path, so it works on Hostinger.
+      key: "testimonial",
+      resolve: require("path").join(__dirname, "src", "modules", "testimonial"),
+    },
+    {
       resolve: "@medusajs/medusa/fulfillment",
       options: {
         providers: [
