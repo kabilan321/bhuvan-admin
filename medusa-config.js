@@ -42,6 +42,9 @@ module.exports = defineConfig({
   },
   admin: {
     disable: false,
+    // No admin upload size limit (Medusa's default is 1 MB): photos are stored
+    // in R2 exactly as uploaded.
+    maxUploadFileSize: Infinity,
     backendUrl: process.env.MEDUSA_BACKEND_URL || "http://localhost:9000",
     // Branding, logo and extra product fields (see admin-customizations.js).
     // Only called while building the admin, so the production server, which
